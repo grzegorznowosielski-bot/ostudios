@@ -326,3 +326,39 @@
     document.body.appendChild(wrap);
   }
 })();
+
+
+document.querySelectorAll("form[data-contact-form]").forEach(function (form) {
+  const button = form.querySelector('button[type="submit"]');
+  const status = document.getElementById("form-status");
+  const english = form.elements.lang.value === "en";
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      const endpoint = new URL(form.action);
+      endpoint.searchParams.set("form_token", "1");
+      const response = await fetch(endpoint, { cache: "no-store" });
+      if (!response.ok) throw new Error("Contact token unavailable");
+      const data = await response.json();
+      if (!data.token) throw new Error("Contact token missing");
+      await new Promise((resolve) => window.setTimeout(resolve, data.wait_ms));
+      if (!form.reportValidity()) return;
+      form.elements.form_token.value = data.token;
+      HTMLFormElement.prototype.submit.call(form);
+    } catch (error) {
+      if (status) {
+        status.textContent = english
+          ? "Please try again or email contact@ostudios.pl."
+          : "Spróbuj ponownie albo napisz na contact@ostudios.pl.";
+        status.hidden = false;
+        status.className = "form-status form-status--error";
+        status.focus();
+      }
+    } finally {
+      button.disabled = false;
+    }
+  });
+});
