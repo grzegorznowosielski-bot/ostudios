@@ -198,7 +198,9 @@ function reserve_contact_attempt(string $ip, string $email): bool
 
     $now = time();
     $state = json_decode(stream_get_contents($handle), true);
-    $active = array_filter(is_array($state) ? $state : [], static fn($entry) => ($entry['until'] ?? 0) > $now);
+    $active = array_filter(is_array($state) ? $state : [], static function ($entry) use ($now) {
+        return ($entry['until'] ?? 0) > $now;
+    });
     foreach ([hash('sha256', 'ip:'.$ip), hash('sha256', 'email:'.strtolower($email))] as $key) {
         $entry = $active[$key] ?? ['until' => $now + 900, 'count' => 0];
         if ($entry['count'] >= 3) {
